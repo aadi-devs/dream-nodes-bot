@@ -12,22 +12,24 @@ const {
 } = require('discord.js');
 const { E, B } = require('./emojis');
 const { buildV2Container, buildV2Alert } = require('./v2Containers');
+const { getGuildConfig, resolveChannel, resolveRole } = require('./guildConfig');
 
 const dataDir = path.join(__dirname, '..', 'data');
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
 const reviewsFile = path.join(dataDir, 'reviews.json');
 
-const REVIEWS_CHANNEL_ID = '1574120437938520187'; // # ✦・ʀᴇᴠɪᴇᴡꜱ
-const GENERAL_CHANNEL_ID = '1574120435828662512'; // # ✦・ɢᴇɴᴇʀᴀʟ-ᴄʜᴀᴛ
-const FOUNDER_ROLE_ID = '1573412727383392427'; // ⋆｡°✩ ϝσυɳԃҽɾ ✩°｡⋆
-const PAID_CLIENT_ROLE_ID = '1573412778620747886'; // ⋆｡°✩ ƈʅιҽɳƚ ✩°｡⋆
+const REVIEWS_CHANNEL_ID = '1574120437938520187'; // # ✦・ʀᴇᴠɪᴇᴡꜱ (Old fallback)
+const GENERAL_CHANNEL_ID = '1574120435828662512'; // # ✦・ɢᴇɴᴇʀᴀʟ-ᴄʜᴀᴛ (Old fallback)
+const FOUNDER_ROLE_ID = '1573412727383392427'; // ⋆｡°✩ ϝσυɳԃҽɾ ✩°｡⋆ (Old fallback)
+const PAID_CLIENT_ROLE_ID = '1573412778620747886'; // ⋆｡°✩ ƈʅιҽɳƚ ✩°｡⋆ (Old fallback)
 
 function isPaidClient(member) {
   if (!member) return false;
   // Administrators and Founders can always submit and verify
   if (member.permissions?.has('Administrator')) return true;
+  const cfg = getGuildConfig(member.guild?.id);
   if (member.roles?.cache) {
-    if (member.roles.cache.has(PAID_CLIENT_ROLE_ID)) return true;
+    if (member.roles.cache.has(cfg.clientRoleId) || member.roles.cache.has(PAID_CLIENT_ROLE_ID)) return true;
     return member.roles.cache.some(r => 
       r.name.toLowerCase().includes('client') ||
       r.name.includes('ƈʅιҽɳƚ') ||
@@ -138,116 +140,127 @@ function buildReviewActionRow(reviewId, usefulCount = 0) {
 /**
  * Ensure persistent Review Hub prompt message exists in the review channel using Components V2
  */
-async function postOrUpdateReviewHubPrompt(client) {
+async function postOrUpdateReviewHubPrompt(client, targetGuildId = null) {
   try {
-    const channel = client.channels.cache.get(REVIEWS_CHANNEL_ID) ||
-      await client.channels.fetch(REVIEWS_CHANNEL_ID).catch(() => null);
-    if (!channel) return;
+    const guilds = targetGuildId 
+      ? [targetGuildId] 
+      : ['1468974005238104066', '1573272872737181696'];
 
     const data = loadReviewsData();
     const totalReviews = data.reviews.length;
     const avgRating = totalReviews === 0 ? '5.0' :
       (data.reviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / totalReviews).toFixed(1);
 
-    const v2Container = {
-      flags: 32768, // IS_COMPONENTS_V2
-      embeds: [],
-      components: [
-        {
-          type: 17, // Borderless Container
-          components: [
-            {
-              type: 10,
-              content:
-                `# ${E.stars} **DREAM NODES ┃ Verified Client Reviews**\n` +
-                `### ${E.starRotating} Official Customer Feedback & Testimonials Desk\n\n` +
-                `> ${E.diamond} We take immense pride in delivering enterprise cloud compute, high-frequency Minecraft nodes, VPS, and bot hosting. Genuine client reviews help us continuously improve and innovate!`
-            },
-            {
-              type: 14,
-              divider: true,
-              spacing: 1
-            },
-            {
-              type: 10,
-              content:
-                `### ${E.updates} **Review Desk Highlights:**\n` +
-                `> ${E.star} **Average Community Rating:** \`${avgRating} / 5.0\` (${getStarDisplay(Math.round(Number(avgRating)))})\n` +
-                `> ${E.membership} **Verified Client Reviews:** \`${totalReviews}\` live testimonials from server owners\n` +
-                `> ${E.shield} **Verified Client Protection:** Submitting reviews & voting is strictly reserved for **Paid Clients** (<@&${PAID_CLIENT_ROLE_ID}>)\n\n` +
-                `### ${E.gift} **How To Submit A Review:**\n` +
-                `> ${E.arrowBlue} Verified clients can click **Submit A Review** below or type \`/review\`.\n` +
-                `> ${E.arrowBlue} Founders & Management respond directly to every client review in the attached **Owner's Response** thread!`
-            },
-            {
-              type: 14,
-              divider: true,
-              spacing: 1
-            },
-            {
-              type: 1, // Action Row
-              components: [
-                {
-                  type: 2,
-                  style: 1, // Primary / Blurple
-                  label: 'Submit A Review',
-                  custom_id: 'review_submit_btn',
-                  emoji: B.rulesBook
-                },
-                {
-                  type: 2,
-                  style: 5, // Link
-                  label: 'Client Panel',
-                  url: 'https://panel.dreamnodes.cloud',
-                  emoji: B.hostinger
-                },
-                {
-                  type: 2,
-                  style: 5, // Link
-                  label: 'Support Desk',
-                  url: 'https://discord.com/channels/1573272872737181696/1573281601775870043',
-                  emoji: B.ticket
-                }
-              ]
-            },
-            {
-              type: 10,
-              content: `-# ${E.starRotating} Dream Nodes • Verified Customer Reputation Hub`
-            }
-          ]
-        }
-      ]
-    };
-
     const token = process.env.DISCORD_TOKEN || client.token;
-    const promptMsgId = data.promptMessageId || '1574121350958948363';
 
-    const res = await fetch(`https://discord.com/api/v10/channels/${REVIEWS_CHANNEL_ID}/messages/${promptMsgId}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bot ${token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(v2Container)
-    });
+    for (const gid of guilds) {
+      const cfg = getGuildConfig(gid);
+      const targetChanId = cfg.reviewsChannelId;
+      const channel = client.channels?.cache.get(targetChanId) ||
+        await client.channels?.fetch(targetChanId).catch(() => null);
+      if (!channel) continue;
 
-    if (res.ok) {
-      data.promptMessageId = promptMsgId;
-      saveReviewsData(data);
-    } else {
-      const postRes = await fetch(`https://discord.com/api/v10/channels/${REVIEWS_CHANNEL_ID}/messages`, {
-        method: 'POST',
+      const ticketChanId = resolveChannel('1573281601775870043', gid);
+      const v2Container = {
+        flags: 32768, // IS_COMPONENTS_V2
+        embeds: [],
+        components: [
+          {
+            type: 17, // Borderless Container
+            components: [
+              {
+                type: 10,
+                content:
+                  `# ${E.stars} **DREAM NODES ┃ Verified Client Reviews**\n` +
+                  `### ${E.starRotating} Official Customer Feedback & Testimonials Desk\n\n` +
+                  `> ${E.diamond} We take immense pride in delivering enterprise cloud compute, high-frequency Minecraft nodes, VPS, and bot hosting. Genuine client reviews help us continuously improve and innovate!`
+              },
+              {
+                type: 14,
+                divider: true,
+                spacing: 1
+              },
+              {
+                type: 10,
+                content:
+                  `### ${E.updates} **Review Desk Highlights:**\n` +
+                  `> ${E.star} **Average Community Rating:** \`${avgRating} / 5.0\` (${getStarDisplay(Math.round(Number(avgRating)))})\n` +
+                  `> ${E.membership} **Verified Client Reviews:** \`${totalReviews}\` live testimonials from server owners\n` +
+                  `> ${E.shield} **Verified Client Protection:** Submitting reviews & voting is strictly reserved for **Paid Clients** (<@&${cfg.clientRoleId}>)\n\n` +
+                  `### ${E.gift} **How To Submit A Review:**\n` +
+                  `> ${E.arrowBlue} Verified clients can click **Submit A Review** below or type \`/review\`.\n` +
+                  `> ${E.arrowBlue} Founders & Management respond directly to every client review in the attached **Owner's Response** thread!`
+              },
+              {
+                type: 14,
+                divider: true,
+                spacing: 1
+              },
+              {
+                type: 1, // Action Row
+                components: [
+                  {
+                    type: 2,
+                    style: 1, // Primary / Blurple
+                    label: 'Submit A Review',
+                    custom_id: 'review_submit_btn',
+                    emoji: B.rulesBook
+                  },
+                  {
+                    type: 2,
+                    style: 5, // Link
+                    label: 'Client Panel',
+                    url: 'https://panel.dreamnodes.cloud',
+                    emoji: B.hostinger
+                  },
+                  {
+                    type: 2,
+                    style: 5, // Link
+                    label: 'Support Desk',
+                    url: `https://discord.com/channels/${gid}/${ticketChanId}`,
+                    emoji: B.ticket
+                  }
+                ]
+              },
+              {
+                type: 10,
+                content: `-# ${E.starRotating} Dream Nodes • Verified Customer Reputation Hub`
+              }
+            ]
+          }
+        ]
+      };
+
+      if (!data.promptMessageIds) data.promptMessageIds = {};
+      const promptMsgId = data.promptMessageIds[gid] || (gid === '1468974005238104066' ? '1576500467444224132' : '1574121350958948363');
+
+      const res = await fetch(`https://discord.com/api/v10/channels/${targetChanId}/messages/${promptMsgId}`, {
+        method: 'PATCH',
         headers: {
           Authorization: `Bot ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(v2Container)
       });
-      const postData = await postRes.json();
-      if (postRes.ok) {
-        data.promptMessageId = postData.id;
+
+      if (res.ok) {
+        data.promptMessageIds[gid] = promptMsgId;
         saveReviewsData(data);
-        await channel.messages.fetch(postData.id).then(m => m.pin()).catch(() => null);
+      } else {
+        const postRes = await fetch(`https://discord.com/api/v10/channels/${targetChanId}/messages`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bot ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(v2Container)
+        });
+        const postData = await postRes.json();
+        if (postRes.ok) {
+          data.promptMessageIds[gid] = postData.id;
+          saveReviewsData(data);
+          await channel.messages?.fetch(postData.id).then(m => m.pin()).catch(() => null);
+        }
       }
     }
   } catch (err) {
@@ -258,17 +271,19 @@ async function postOrUpdateReviewHubPrompt(client) {
 /**
  * Build Components V2 alert for paid clients only
  */
-function buildClientRequiredV2() {
+function buildClientRequiredV2(guildId) {
+  const cfg = getGuildConfig(guildId);
+  const ticketChanId = resolveChannel('1573281601775870043', guildId);
   return buildV2Container({
     title: `# ${E.stopSign} Verified Paid Clients Only`,
-    subtitle: `${E.security} Customer reviews and feedback interactions are reserved for verified **Paid Clients** (<@&${PAID_CLIENT_ROLE_ID}>).`,
+    subtitle: `${E.security} Customer reviews and feedback interactions are reserved for verified **Paid Clients** (<@&${cfg.clientRoleId}>).`,
     description:
-      `> ${E.ticket} **Need your client role?** If you have purchased a hosting plan or VPS with Dream Nodes, please open a support ticket in <#1573281601775870043> to receive your verified client role!\n` +
+      `> ${E.ticket} **Need your client role?** If you have purchased a hosting plan or VPS with Dream Nodes, please open a support ticket in <#${ticketChanId}> to receive your verified client role!\n` +
       `> ${E.sparkles} Once assigned, you will unlock review submissions, feature upvoting, and client channels.`,
     buttons: [
       {
         label: 'Open Support Ticket',
-        url: 'https://discord.com/channels/1573272872737181696/1573281601775870043',
+        url: `https://discord.com/channels/${cfg.guildId}/${ticketChanId}`,
         emoji: B.ticket
       }
     ],
@@ -282,7 +297,7 @@ function buildClientRequiredV2() {
  */
 async function handleReviewSubmitBtn(interaction) {
   if (!isPaidClient(interaction.member)) {
-    return interaction.reply(buildClientRequiredV2());
+    return interaction.reply(buildClientRequiredV2(interaction.guildId || interaction.guild?.id));
   }
 
   const modal = buildReviewModal();
@@ -293,8 +308,11 @@ async function handleReviewSubmitBtn(interaction) {
  * Handle Review Modal Submission
  */
 async function handleReviewModalSubmit(interaction) {
+  const guildId = interaction.guildId || interaction.guild?.id;
+  const cfg = getGuildConfig(guildId);
+
   if (!isPaidClient(interaction.member)) {
-    return interaction.reply(buildClientRequiredV2());
+    return interaction.reply(buildClientRequiredV2(guildId));
   }
 
   const rawRating = interaction.fields.getTextInputValue('review_rating');
@@ -311,8 +329,9 @@ async function handleReviewModalSubmit(interaction) {
   const starString = getStarDisplay(rating);
   const now = Math.floor(Date.now() / 1000);
 
-  const channel = interaction.client.channels.cache.get(REVIEWS_CHANNEL_ID) ||
-    await interaction.client.channels.fetch(REVIEWS_CHANNEL_ID).catch(() => null);
+  const targetChannelId = cfg.reviewsChannelId;
+  const channel = interaction.client.channels.cache.get(targetChannelId) ||
+    await interaction.client.channels.fetch(targetChannelId).catch(() => null);
 
   if (!channel) {
     return interaction.reply(buildV2Alert({
@@ -386,7 +405,7 @@ async function handleReviewModalSubmit(interaction) {
       subtitle: `${E.staff} Official feedback channel for Founders & Management`,
       description:
         `> ${E.sparkles} Thank you <@${interaction.user.id}> for your valuable review!\n` +
-        `> ${E.arrowBlue} Founders & Management (<@&${FOUNDER_ROLE_ID}>) will reply to your feedback here.`,
+        `> ${E.arrowBlue} Founders & Management (<@&${cfg.founderRoleId}>) will reply to your feedback here.`,
       footer: `-# ${E.verifiedBlue} Dream Nodes • Customer Relations`,
       ephemeral: false
     });
@@ -401,6 +420,7 @@ async function handleReviewModalSubmit(interaction) {
     id: reviewId,
     messageId: reviewMessage.id,
     channelId: channel.id,
+    guildId: guildId,
     threadId,
     userId: interaction.user.id,
     userTag: interaction.user.tag,
@@ -414,11 +434,11 @@ async function handleReviewModalSubmit(interaction) {
   saveReviewsData(data);
 
   // Update prompt stats if needed
-  await postOrUpdateReviewHubPrompt(interaction.client).catch(() => null);
+  await postOrUpdateReviewHubPrompt(interaction.client, guildId).catch(() => null);
 
   await interaction.reply(buildV2Alert({
     title: 'Review Published',
-    message: `Thank you for your valuable feedback! Your customer review has been published in <#${REVIEWS_CHANNEL_ID}>!`,
+    message: `Thank you for your valuable feedback! Your customer review has been published in <#${targetChannelId}>!`,
     type: 'success',
     ephemeral: true
   }));
@@ -428,8 +448,9 @@ async function handleReviewModalSubmit(interaction) {
  * Handle clicking "Useful (N)" button
  */
 async function handleReviewUsefulBtn(interaction) {
+  const guildId = interaction.guildId || interaction.guild?.id;
   if (!isPaidClient(interaction.member)) {
-    return interaction.reply(buildClientRequiredV2());
+    return interaction.reply(buildClientRequiredV2(guildId));
   }
 
   const customId = interaction.customId;
@@ -488,8 +509,9 @@ async function handleReviewUsefulBtn(interaction) {
  * Handle /review slash command
  */
 async function handleReviewSlashCommand(interaction) {
+  const guildId = interaction.guildId || interaction.guild?.id;
   if (!isPaidClient(interaction.member)) {
-    return interaction.reply(buildClientRequiredV2());
+    return interaction.reply(buildClientRequiredV2(guildId));
   }
 
   const modal = buildReviewModal();

@@ -9,7 +9,7 @@ const {
 const { generateHtmlTranscript, formatDuration } = require('./transcript');
 const { E, B } = require('./emojis');
 const { buildV2Container, buildV2Alert } = require('./v2Containers');
-const { resolveChannel, resolveRole } = require('./guildConfig');
+const { resolveChannel, resolveRole, getGuildConfig } = require('./guildConfig');
 
 const dataDir = path.join(__dirname, '..', 'data');
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
@@ -1420,12 +1420,16 @@ async function handleTicketDealDone(interaction) {
   let clientUser = null;
   let dmDelivered = false;
 
+  const cfg = getGuildConfig(interaction.guildId || interaction.guild?.id);
+  const targetClientRoleId = cfg.clientRoleId || PAID_CLIENT_ROLE_ID;
+  const targetReviewsChannelId = cfg.reviewsChannelId || REVIEWS_CHANNEL_ID;
+
   // 1. Grant Paid Client Role to ticket creator
   try {
     const member = await interaction.guild.members.fetch(ticket.userId).catch(() => null);
     if (member) {
-      if (!member.roles.cache.has(PAID_CLIENT_ROLE_ID)) {
-        await member.roles.add(PAID_CLIENT_ROLE_ID, `Deal marked done by Founder ${interaction.user.tag}`);
+      if (!member.roles.cache.has(targetClientRoleId)) {
+        await member.roles.add(targetClientRoleId, `Deal marked done by Founder ${interaction.user.tag}`);
       }
       roleGranted = true;
     }
@@ -1445,7 +1449,7 @@ async function handleTicketDealDone(interaction) {
           `> ${E.fireWorld} **Dear <@${ticket.userId}>,**\n` +
           `> Thanks for buying our service! Your order has been fulfilled, and you have officially been granted the **Client** role in **Dream Nodes - Official**!\n\n` +
           `### ${E.chat} **Make Sure to Leave a Review!**\n` +
-          `> We value your honest feedback! Please take a quick moment to drop a review of your experience with us in our client reviews channel: <#${REVIEWS_CHANNEL_ID}>.\n` +
+          `> We value your honest feedback! Please take a quick moment to drop a review of your experience with us in our client reviews channel: <#${targetReviewsChannelId}>.\n` +
           `> Your reviews help our community grow and allow us to maintain top-tier hardware and customer support.\n\n` +
           `*If you ever need any technical assistance, our support team is available 24/7.*`
         )
@@ -1459,7 +1463,7 @@ async function handleTicketDealDone(interaction) {
             type: 2,
             style: 5,
             label: 'Leave a Review',
-            url: `https://discord.com/channels/${interaction.guild.id}/${REVIEWS_CHANNEL_ID}`,
+            url: `https://discord.com/channels/${interaction.guild.id}/${targetReviewsChannelId}`,
             emoji: B.sparkles
           },
           {
@@ -1484,8 +1488,9 @@ async function handleTicketDealDone(interaction) {
   }
 
   // 3. Transfer ticket channel to the "Dealed Clients" category
-  let dealedCat = interaction.guild.channels.cache.get(DEALED_CLIENTS_CATEGORY_ID) ||
-                  await interaction.guild.channels.fetch(DEALED_CLIENTS_CATEGORY_ID).catch(() => null);
+  const targetDealedCatId = resolveChannel(DEALED_CLIENTS_CATEGORY_ID, interaction.guild.id);
+  let dealedCat = interaction.guild.channels.cache.get(targetDealedCatId) ||
+                  await interaction.guild.channels.fetch(targetDealedCatId).catch(() => null);
 
   if (!dealedCat) {
     dealedCat = interaction.guild.channels.cache.find(
@@ -1522,11 +1527,11 @@ async function handleTicketDealDone(interaction) {
     subtitle: `${E.sparkles} Founder <@${interaction.user.id}> has verified and completed this deal.`,
     description:
       `> ${E.membership} **Customer:** <@${ticket.userId}>\n` +
-      `> ${E.verifiedBlue} **Client Role:** ${roleGranted ? `<@&${PAID_CLIENT_ROLE_ID}> (Assigned)` : '`Failed to assign role`'}\n` +
+      `> ${E.verifiedBlue} **Client Role:** ${roleGranted ? `<@&${targetClientRoleId}> (Assigned)` : '`Failed to assign role`'}\n` +
       `> ${E.location} **Category:** ${transferred ? `Transferred to **${dealedCat.name}**` : '`Dealed Clients`'}\n` +
       `> ${E.staff} **Founder:** <@${interaction.user.id}>\n` +
       `> ${E.chat} **Customer DM:** ${dmDelivered ? `${E.tick5} Dispatched thank-you note & review reminder` : `${E.alert} DMs closed (could not deliver)`}\n\n` +
-      `> ${E.sparkles} *Make sure to leave a review in <#${REVIEWS_CHANNEL_ID}>!*`,
+      `> ${E.sparkles} *Make sure to leave a review in <#${targetReviewsChannelId}>!*`,
     footer: `-# ${E.cash} Dream Nodes • Order Completion`,
     ephemeral: false
   });
