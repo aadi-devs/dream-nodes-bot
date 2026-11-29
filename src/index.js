@@ -17,7 +17,7 @@ const {
   ButtonStyle
 } = require('discord.js');
 
-const { getGuildConfig, resolveChannel, resolveRole } = require('./guildConfig');
+const { getGuildConfig, resolveChannel, resolveRole, OLD_GUILD_ID, NEW_GUILD_ID } = require('./guildConfig');
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID || '1573271779915337811';
@@ -1144,7 +1144,7 @@ client.on('interactionCreate', async interaction => {
   }
 
   else if (commandName === 'testwelcome') {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: 64 });
     const cfg = getGuildConfig(interaction.guild?.id);
     const targetChannel = interaction.guild?.channels?.cache.get(cfg.welcomeChannelId) || 
                           await interaction.guild?.channels?.fetch(cfg.welcomeChannelId).catch(() => null) ||
