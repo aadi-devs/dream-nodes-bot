@@ -576,6 +576,30 @@ async function syncMemberRoles(guild) {
   }
 }
 
+// Sync bot's custom Nitro-style font, neon effect and nickname across servers
+async function syncBotProfile(guildId) {
+  if (!guildId) return;
+  try {
+    const payload = {
+      nick: 'DREAM NODES - OFFICIAL',
+      display_name_font_id: 8,
+      display_name_effect_id: 3,
+      display_name_colors: [16711680]
+    };
+    await fetch(`https://discord.com/api/v9/guilds/${guildId}/members/@me`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bot ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+    console.log(`[BOT PROFILE SYNC] Custom Nitro name style applied in guild ${guildId}`);
+  } catch (err) {
+    console.error(`[BOT PROFILE SYNC ERROR] Failed for guild ${guildId}:`, err.message);
+  }
+}
+
 client.once('clientReady', async () => {
   console.log(`[BOT READY] Logged in as ${client.user.tag} (${client.user.id})`);
 
@@ -595,8 +619,9 @@ client.once('clientReady', async () => {
   await registerCommands();
   await postOrUpdateReviewHubPrompt(client).catch(err => console.error('[REVIEW PROMPT INIT ERROR]', err));
 
-  // Run startup sync for any members who joined while bot was offline across all connected guilds
+  // Run startup sync for bot profile & roles across all connected guilds
   for (const guild of client.guilds.cache.values()) {
+    await syncBotProfile(guild.id).catch(() => null);
     await syncMemberRoles(guild).catch(() => null);
   }
 
@@ -606,6 +631,12 @@ client.once('clientReady', async () => {
       await syncMemberRoles(guild).catch(() => null);
     }
   }, 10 * 60 * 1000);
+});
+
+// Sync profile on joining any new guild
+client.on('guildCreate', async guild => {
+  await syncBotProfile(guild.id).catch(() => null);
+  await syncMemberRoles(guild).catch(() => null);
 });
 
 // Automatic Welcome Message and Instant Member Auto-Role on Member Join
