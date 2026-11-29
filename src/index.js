@@ -17,6 +17,8 @@ const {
   ButtonStyle
 } = require('discord.js');
 
+const { getGuildConfig, resolveChannel, resolveRole } = require('./guildConfig');
+
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID || '1573271779915337811';
 const guildId = '1573272872737181696';
@@ -58,7 +60,9 @@ const LINK_PATTERN = /(https?:\/\/[^\s]+)|(www\.[^\s]+\.[a-zA-Z]{2,})|(discord(?
 
 function isTicketChannel(channel) {
   if (!channel) return false;
-  if (channel.parentId && TICKET_CATEGORIES.includes(channel.parentId)) return true;
+  const cfg = getGuildConfig(channel.guild?.id || channel.guildId);
+  const categories = cfg.ticketCategories || TICKET_CATEGORIES;
+  if (channel.parentId && categories.includes(channel.parentId)) return true;
   if (/^\d{4}-/.test(channel.name) || channel.name.includes('ticket') || channel.name.includes('-bought-')) return true;
   return false;
 }
@@ -66,7 +70,9 @@ function isTicketChannel(channel) {
 function isExemptFromLinks(member) {
   if (!member) return false;
   if (member.permissions.has('Administrator') || member.permissions.has('ManageGuild') || member.permissions.has('ManageMessages')) return true;
-  if (member.roles && member.roles.cache.some(r => STAFF_ROLES.includes(r.id))) return true;
+  const cfg = getGuildConfig(member.guild?.id);
+  const staff = cfg.staffRoles || STAFF_ROLES;
+  if (member.roles && member.roles.cache.some(r => staff.includes(r.id))) return true;
   return false;
 }
 
@@ -464,6 +470,12 @@ async function sendWelcomeV2(targetChannelId, member) {
   const count = member?.guild?.memberCount || 2;
   const username = member?.user?.tag || member?.user?.username || 'member';
   const memberId = member?.id || member?.user?.id;
+  const gId = member?.guild?.id;
+
+  const generalCh = resolveChannel('1574120435828662512', gId);
+  const rulesCh = resolveChannel('1573281463858630726', gId);
+  const updatesCh = resolveChannel('1573337308529434756', gId);
+  const plansCh = resolveChannel('1573281486822445128', gId);
 
   const payload = {
     flags: 32768, // IS_COMPONENTS_V2
@@ -484,10 +496,10 @@ async function sendWelcomeV2(targetChannelId, member) {
                 content:
                   `${username}\n` +
                   `### ${E.sparkles} **Welcome to Dream Nodes!**\n` +
-                  `> ${E.chat} Say hello in <#1574120435828662512>.\n` +
-                  `> ${E.rulesBook} Read community rules in <#1573281463858630726>.\n` +
-                  `> ${E.updates} Check server updates in <#1573337308529434756>.\n` +
-                  `> ${E.minecraft} Explore hosting plans in <#1573281486822445128>.`
+                  `> ${E.chat} Say hello in <#${generalCh}>.\n` +
+                  `> ${E.rulesBook} Read community rules in <#${rulesCh}>.\n` +
+                  `> ${E.updates} Check server updates in <#${updatesCh}>.\n` +
+                  `> ${E.minecraft} Explore hosting plans in <#${plansCh}>.`
               }
             ],
             accessory: {
@@ -538,22 +550,24 @@ async function sendWelcomeV2(targetChannelId, member) {
 // Auto-Role Synchronization: ensures all human members have the Member role
 async function syncMemberRoles(guild) {
   if (!guild) return 0;
+  const cfg = getGuildConfig(guild.id);
+  const targetMemberRole = cfg.memberRoleId;
   try {
     const members = await guild.members.fetch();
     let assignedCount = 0;
     for (const member of members.values()) {
-      if (!member.user.bot && !member.roles.cache.has(memberRoleId)) {
+      if (!member.user.bot && !member.roles.cache.has(targetMemberRole)) {
         try {
-          await member.roles.add(memberRoleId, 'Auto-assigned missing Member role during sync');
+          await member.roles.add(targetMemberRole, 'Auto-assigned missing Member role during sync');
           assignedCount++;
-          console.log(`[AUTOROLE SYNC] Granted Member role to ${member.user.tag} (${member.id})`);
+          console.log(`[AUTOROLE SYNC] Granted Member role to ${member.user.tag} (${member.id}) in ${guild.name}`);
         } catch (err) {
           console.error(`[AUTOROLE SYNC ERROR] Could not grant role to ${member.user.tag}:`, err.message);
         }
       }
     }
     if (assignedCount > 0) {
-      console.log(`[AUTOROLE SYNC COMPLETE] Synced Member role to ${assignedCount} member(s).`);
+      console.log(`[AUTOROLE SYNC COMPLETE] Synced Member role to ${assignedCount} member(s) in ${guild.name}.`);
     }
     return assignedCount;
   } catch (err) {
@@ -581,16 +595,16 @@ client.once('clientReady', async () => {
   await registerCommands();
   await postOrUpdateReviewHubPrompt(client).catch(err => console.error('[REVIEW PROMPT INIT ERROR]', err));
 
-  // Run startup sync for any members who joined while bot was offline
-  const guild = client.guilds.cache.get(guildId);
-  if (guild) {
-    await syncMemberRoles(guild);
+  // Run startup sync for any members who joined while bot was offline across all connected guilds
+  for (const guild of client.guilds.cache.values()) {
+    await syncMemberRoles(guild).catch(() => null);
   }
 
   // Periodic role reconciliation every 10 minutes
   setInterval(async () => {
-    const g = client.guilds.cache.get(guildId);
-    if (g) await syncMemberRoles(g);
+    for (const guild of client.guilds.cache.values()) {
+      await syncMemberRoles(guild).catch(() => null);
+    }
   }, 10 * 60 * 1000);
 });
 
@@ -598,11 +612,13 @@ client.once('clientReady', async () => {
 client.on('guildMemberAdd', async member => {
   if (member.user.bot) return;
 
+  const cfg = getGuildConfig(member.guild.id);
+
   // 1. Instantly auto-assign the Member role (Client role is strictly reserved for paid customers)
   try {
-    if (!member.roles.cache.has(memberRoleId)) {
-      await member.roles.add(memberRoleId, 'Auto-assigned Member role on member join');
-      console.log(`[AUTOROLE] Instantly assigned Member role (1573412782202818660) to ${member.user.tag} (${member.id})`);
+    if (!member.roles.cache.has(cfg.memberRoleId)) {
+      await member.roles.add(cfg.memberRoleId, 'Auto-assigned Member role on member join');
+      console.log(`[AUTOROLE] Instantly assigned Member role (${cfg.memberRoleId}) to ${member.user.tag} (${member.id})`);
     }
   } catch (roleErr) {
     console.error(`[AUTOROLE ERROR] Failed to assign Member role to ${member.user.tag}:`, roleErr);
@@ -611,8 +627,8 @@ client.on('guildMemberAdd', async member => {
   // 2. Dispatch the aesthetic welcome container
   try {
     console.log(`[MEMBER JOINED] ${member.user.tag} joined ${member.guild.name}`);
-    const channel = await member.guild.channels.fetch(welcomeChannelId).catch(() => null) ||
-                    member.guild.channels.cache.get(welcomeChannelId);
+    const channel = await member.guild.channels.fetch(cfg.welcomeChannelId).catch(() => null) ||
+                    member.guild.channels.cache.get(cfg.welcomeChannelId);
 
     if (channel) {
       const res = await sendWelcomeV2(channel.id, member);
@@ -622,7 +638,7 @@ client.on('guildMemberAdd', async member => {
         console.error(`[WELCOME ERROR] Discord API error:`, res);
       }
     } else {
-      console.warn(`[WELCOME WARN] Welcome channel (${welcomeChannelId}) not found.`);
+      console.warn(`[WELCOME WARN] Welcome channel (${cfg.welcomeChannelId}) not found in ${member.guild.name}.`);
     }
   } catch (err) {
     console.error(`[WELCOME ERROR] Failed to send welcome message:`, err);
@@ -632,10 +648,11 @@ client.on('guildMemberAdd', async member => {
 // Also grant Member role if member completes Discord's Membership Rule Screening
 client.on('guildMemberUpdate', async (oldMember, newMember) => {
   if (newMember.user.bot) return;
+  const cfg = getGuildConfig(newMember.guild.id);
   if (oldMember.pending && !newMember.pending) {
     try {
-      if (!newMember.roles.cache.has(memberRoleId)) {
-        await newMember.roles.add(memberRoleId, 'Auto-assigned Member role upon screening verification');
+      if (!newMember.roles.cache.has(cfg.memberRoleId)) {
+        await newMember.roles.add(cfg.memberRoleId, 'Auto-assigned Member role upon screening verification');
         console.log(`[AUTOROLE] Assigned Member role to ${newMember.user.tag} after completing screening`);
       }
     } catch (err) {
@@ -646,7 +663,9 @@ client.on('guildMemberUpdate', async (oldMember, newMember) => {
 
 // Honeypot Protection: Auto-kick & delete anyone messaging in dont-msg-here
 client.on('messageCreate', async message => {
-  if (message.channelId === honeypotChannelId) {
+  if (!message.guild) return;
+  const cfg = getGuildConfig(message.guild.id);
+  if (message.channelId === cfg.honeypotChannelId) {
     if (message.author.id === client.user.id) return;
 
     const userTag = message.author.tag || message.author.username;
@@ -1091,7 +1110,8 @@ client.on('interactionCreate', async interaction => {
   }
 
   else if (commandName === 'testwelcome') {
-    const targetChannel = interaction.guild.channels.cache.get(welcomeChannelId) || interaction.channel;
+    const cfg = getGuildConfig(interaction.guild.id);
+    const targetChannel = interaction.guild.channels.cache.get(cfg.welcomeChannelId) || interaction.channel;
     await sendWelcomeV2(targetChannel.id, interaction.member);
     await interaction.reply(buildTestWelcomeV2(targetChannel.id));
   }
