@@ -36,56 +36,6 @@
       "addedUsers": [
         "1230038654718836767"
       ]
-    },
-    "1575509016422129695": {
-      "ticketNum": "0006",
-      "categoryKey": "queries",
-      "categoryName": "General Queries & Inquiries",
-      "channelId": "1575509016422129695",
-      "userId": "1071448356360032368",
-      "userTag": "zelzium",
-      "claimedBy": "1188142147522805780",
-      "claimedTag": "itsmevictus.",
-      "createdAt": 1795701010,
-      "intakeAnswers": [
-        {
-          "label": "Inquiry Topic / Subject",
-          "value": "server specs"
-        },
-        {
-          "label": "How can our staff team assist you?",
-          "value": "i want to ask about cpu"
-        },
-        {
-          "label": "Are you an existing client?",
-          "value": "NO"
-        }
-      ]
-    },
-    "1575770074738982972": {
-      "ticketNum": "0007",
-      "categoryKey": "queries",
-      "categoryName": "General Queries & Inquiries",
-      "channelId": "1575770074738982972",
-      "userId": "1188142147522805780",
-      "userTag": "itsmevictus.",
-      "claimedBy": "1188142147522805780",
-      "claimedTag": "itsmevictus.",
-      "createdAt": 1795763248,
-      "intakeAnswers": [
-        {
-          "label": "Inquiry Topic / Subject",
-          "value": "."
-        },
-        {
-          "label": "How can our staff team assist you?",
-          "value": "."
-        },
-        {
-          "label": "Are you an existing client?",
-          "value": "."
-        }
-      ]
     }
   }
 }
