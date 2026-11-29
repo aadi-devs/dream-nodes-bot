@@ -441,12 +441,15 @@ const commands = [
 // Register Slash Commands
 async function registerCommands() {
   const rest = new REST({ version: '10' }).setToken(token);
-  try {
-    console.log('Registering slash commands for guild...');
-    await rest.put(Routes.applicationGuildCommands(clientId, guildId), { body: commands });
-    console.log('Successfully registered slash commands.');
-  } catch (err) {
-    console.error('Error registering commands:', err);
+  const targetGuilds = ['1573272872737181696', '1468974005238104066'];
+  for (const g of targetGuilds) {
+    try {
+      console.log(`Registering slash commands for guild ${g}...`);
+      await rest.put(Routes.applicationGuildCommands(clientId, g), { body: commands });
+      console.log(`Successfully registered slash commands for guild ${g}.`);
+    } catch (err) {
+      console.error(`Error registering commands for guild ${g}:`, err);
+    }
   }
 }
 

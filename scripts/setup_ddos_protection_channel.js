@@ -80,13 +80,11 @@ async function main() {
             type: 10,
             content:
               `### ${E.bandwidth} **MAGIC TRANSIT & DREAM SHIELD™ SPECS** ${E.chart}\n` +
-              `\`\`\`yaml\n` +
-              `Mitigation Engine  : Cloudflare Magic Transit + BGP Anycast\n` +
-              `Scrubbing Capacity : 14 Tbps+ Automated Line-Rate Defense\n` +
-              `Filtering Layers   : L3/L4 Volumetric + L7 Game & App Filters\n` +
-              `Origin Security    : 100% Masked / Zero IP Leakage\n` +
-              `Reaction Time      : Sub-Millisecond Automated Scrubbing\n` +
-              `\`\`\``
+              `> ${E.arrow} **Mitigation Engine:** Cloudflare Magic Transit + BGP Anycast\n` +
+              `> ${E.arrow} **Scrubbing Capacity:** **14 Tbps+** Automated Line-Rate Defense\n` +
+              `> ${E.arrow} **Filtering Layers:** L3/L4 Volumetric + L7 Game & App Filters\n` +
+              `> ${E.arrow} **Origin Security:** 100% Masked / Zero IP Leakage\n` +
+              `> ${E.arrow} **Reaction Time:** Sub-Millisecond Automated Scrubbing`
           },
           {
             type: 14,
