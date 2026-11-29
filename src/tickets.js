@@ -9,6 +9,7 @@ const {
 const { generateHtmlTranscript, formatDuration } = require('./transcript');
 const { E, B } = require('./emojis');
 const { buildV2Container, buildV2Alert } = require('./v2Containers');
+const { resolveChannel, resolveRole } = require('./guildConfig');
 
 const dataDir = path.join(__dirname, '..', 'data');
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
@@ -310,10 +311,11 @@ function isStaff(member, highOnly = false) {
  */
 async function logTicketEvent(client, eventType, data, attachment = null) {
   try {
-    const logsChannel = client.channels.cache.get(TICKET_LOGS_CHANNEL_ID) ||
-      await client.channels.fetch(TICKET_LOGS_CHANNEL_ID).catch(() => null);
+    const targetLogsId = resolveChannel(TICKET_LOGS_CHANNEL_ID, client.guilds.cache.first()?.id);
+    const logsChannel = client.channels.cache.get(targetLogsId) ||
+      await client.channels.fetch(targetLogsId).catch(() => null);
     if (!logsChannel) {
-      console.warn('[TICKET LOGS] Logs channel not found:', TICKET_LOGS_CHANNEL_ID);
+      console.warn('[TICKET LOGS] Logs channel not found:', targetLogsId);
       return;
     }
 
@@ -697,10 +699,11 @@ async function handleTicketModalSubmit(interaction) {
       }))
     ];
 
+    const targetParentId = resolveChannel(catConfig.categoryId, interaction.guild.id);
     const ticketChannel = await interaction.guild.channels.create({
       name: channelName,
       type: 0, // GuildText
-      parent: catConfig.categoryId,
+      parent: targetParentId,
       permissionOverwrites: overwrites,
       topic: `Dream Nodes Ticket #${ticketNum} • Category: ${catConfig.name} • Created by ${interaction.user.tag} (${interaction.user.id})`
     });
@@ -720,7 +723,7 @@ async function handleTicketModalSubmit(interaction) {
     saveTicketData(data);
 
     // 1. Ping the staff role in the new ticket channel so staff are alerted immediately!
-    const staffPingRole = catConfig.staffPingRoleId;
+    const staffPingRole = resolveRole(catConfig.staffPingRoleId, interaction.guild.id);
     await ticketChannel.send({
       content: `${E.announce} <@&${staffPingRole}> • New **${catConfig.name}** ticket opened by <@${interaction.user.id}>!`
     });

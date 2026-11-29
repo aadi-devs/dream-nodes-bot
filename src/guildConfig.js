@@ -86,10 +86,22 @@ function getGuildConfig(guildId) {
   };
 }
 
+function resolveChannel(id, guildId) {
+  if (guildId === NEW_GUILD_ID && CHANNEL_MAP[id]) return CHANNEL_MAP[id];
+  return id;
+}
+
+function resolveRole(id, guildId) {
+  if (guildId === NEW_GUILD_ID && ROLE_MAP[id]) return ROLE_MAP[id];
+  return id;
+}
+
 module.exports = {
   OLD_GUILD_ID,
   NEW_GUILD_ID,
   ROLE_MAP,
   CHANNEL_MAP,
-  getGuildConfig
+  getGuildConfig,
+  resolveChannel,
+  resolveRole
 };
