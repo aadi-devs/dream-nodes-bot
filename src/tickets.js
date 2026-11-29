@@ -399,7 +399,12 @@ async function logTicketEvent(client, eventType, data, attachment = null) {
 }
 
 // Build the Main Ticket Panel Components V2 Payload
-function buildTicketPanelPayload() {
+function buildTicketPanelPayload(guildId = '1468974005238104066') {
+  const isOld = guildId === '1573272872737181696';
+  const targetGuild = isOld ? '1573272872737181696' : '1468974005238104066';
+  const howToBuyCh = isOld ? '1573281597464121425' : '1576498804197163081';
+  const termsCh = isOld ? '1573337303538208778' : '1576498688010878998';
+
   const panelHeader =
 `# ${E.ticket} **DREAM NODES ┃ Client Support & Helpdesk**\n` +
 `> ${E.fireWorld} 24/7 dedicated client assistance, custom order quotes & technical resolutions.`;
@@ -520,14 +525,14 @@ function buildTicketPanelPayload() {
                 type: 2,
                 style: 5,
                 label: 'How To Buy',
-                url: 'https://discord.com/channels/1573272872737181696/1573281597464121425',
+                url: `https://discord.com/channels/${targetGuild}/${howToBuyCh}`,
                 emoji: B.info
               },
               {
                 type: 2,
                 style: 5,
                 label: 'Terms & Policies',
-                url: 'https://discord.com/channels/1573272872737181696/1573337303538208778',
+                url: `https://discord.com/channels/${targetGuild}/${termsCh}`,
                 emoji: B.rulesBook
               }
             ]

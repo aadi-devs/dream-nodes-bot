@@ -472,10 +472,11 @@ async function sendWelcomeV2(targetChannelId, member) {
   const memberId = member?.id || member?.user?.id;
   const gId = member?.guild?.id;
 
-  const generalCh = resolveChannel('1574120435828662512', gId);
-  const rulesCh = resolveChannel('1573281463858630726', gId);
-  const updatesCh = resolveChannel('1573337308529434756', gId);
-  const plansCh = resolveChannel('1573281486822445128', gId);
+  const isOld = gId === OLD_GUILD_ID;
+  const generalCh = isOld ? '1574120435828662512' : '1576498820970188830';
+  const rulesCh = isOld ? '1573337303538208778' : '1576498688010878998';
+  const updatesCh = isOld ? '1573281463858630726' : '1576498694969106465';
+  const plansCh = isOld ? '1573712408554377336' : '1576498710412533870';
 
   const payload = {
     flags: 32768, // IS_COMPONENTS_V2
@@ -1139,14 +1140,14 @@ client.on('interactionCreate', async interaction => {
   }
 
   else if (commandName === 'plans') {
-    await interaction.reply(buildPlansV2());
+    await interaction.reply(buildPlansV2(interaction.guild?.id));
   }
 
   else if (commandName === 'testwelcome') {
     const cfg = getGuildConfig(interaction.guild.id);
     const targetChannel = interaction.guild.channels.cache.get(cfg.welcomeChannelId) || interaction.channel;
     await sendWelcomeV2(targetChannel.id, interaction.member);
-    await interaction.reply(buildTestWelcomeV2(targetChannel.id));
+    await interaction.reply(buildTestWelcomeV2(targetChannel.id, interaction.guild?.id));
   }
 
   else if (commandName === 'add') {

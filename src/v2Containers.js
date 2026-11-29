@@ -219,7 +219,13 @@ function buildStatusV2({ wsPing, uptimeHours, memUsage }) {
 /**
  * /plans Slash Command V2 Container (Borderless)
  */
-function buildPlansV2() {
+function buildPlansV2(guildId = '1468974005238104066') {
+  const isOld = guildId === '1573272872737181696';
+  const plansCh = isOld ? '1573281486822445128' : '1576498710412533870';
+  const vpsCh = isOld ? '1573281509140336816' : '1576498726594158703';
+  const ticketCh = isOld ? '1573281601775870043' : '1576498808685076601';
+  const targetGuild = isOld ? '1573272872737181696' : '1468974005238104066';
+
   return buildV2Container({
     title: `# ${E.clouds} **DREAM NODES ┃ Hosting Plans & Services**`,
     subtitle: `${E.sparkles} High-performance game servers, enterprise VPS, and tailored cloud compute.`,
@@ -229,20 +235,20 @@ function buildPlansV2() {
         body:
           `> ${E.arrowBlue} **Compute:** Intel Xeon & AMD Ryzen 9 high-frequency performance cores.\n` +
           `> ${E.arrowBlue} **Storage & Protection:** Unmetered Gen4 NVMe arrays, daily backups & L7 DDoS filters.\n` +
-          `> ${E.arrowBlue} **Configurations:** Browse node plans & order in <#1573281486822445128>.`
+          `> ${E.arrowBlue} **Configurations:** Browse node plans & order in <#${plansCh}>.`
       },
       {
         title: `### ${E.vps} **Cloud Virtual Private Servers (VPS / VDS)**`,
         body:
           `> ${E.arrowBlue} **Compute:** Dedicated AMD EPYC & Intel Xeon virtualization with full Root / SSH access.\n` +
           `> ${E.arrowBlue} **Transit:** Tier-1 multi-homed 10Gbps uplinks in US, Germany & Singapore.\n` +
-          `> ${E.arrowBlue} **Configurations:** Browse VPS specifications in <#1573281509140336816>.`
+          `> ${E.arrowBlue} **Configurations:** Browse VPS specifications in <#${vpsCh}>.`
       },
       {
         title: `### ${E.ticket} **Bespoke Custom Deployments**`,
         body:
           `> ${E.arrowBlue} **Enterprise:** Need private proxy routing, BGP transit, or dedicated game networks?\n` +
-          `> ${E.arrowBlue} **Assistance:** Open a consultation ticket in <#1573281601775870043> to speak directly with Founders.`
+          `> ${E.arrowBlue} **Assistance:** Open a consultation ticket in <#${ticketCh}> to speak directly with Founders.`
       }
     ],
     buttons: [
@@ -258,7 +264,7 @@ function buildPlansV2() {
       },
       {
         label: 'Open Support Ticket',
-        url: 'https://discord.com/channels/1573272872737181696/1573281601775870043',
+        url: `https://discord.com/channels/${targetGuild}/${ticketCh}`,
         emoji: B.ticket
       }
     ],
@@ -270,7 +276,8 @@ function buildPlansV2() {
 /**
  * /testwelcome Slash Command V2 Container (Borderless)
  */
-function buildTestWelcomeV2(channelId) {
+function buildTestWelcomeV2(channelId, guildId = '1468974005238104066') {
+  const targetGuild = guildId === '1573272872737181696' ? '1573272872737181696' : '1468974005238104066';
   return buildV2Container({
     title: `### ${E.tick5} **Welcome Dispatch Preview Sent!**`,
     subtitle: `${E.sparkles} Interactive Discord Components V2 welcome container dispatched.`,
@@ -281,7 +288,7 @@ function buildTestWelcomeV2(channelId) {
     buttons: [
       {
         label: 'View Welcome Channel',
-        url: `https://discord.com/channels/1573272872737181696/${channelId}`,
+        url: `https://discord.com/channels/${targetGuild}/${channelId}`,
         emoji: B.announce
       }
     ],
