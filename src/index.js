@@ -780,8 +780,10 @@ client.on('messageCreate', async message => {
             console.log(`[ANTILINK] Blocked link from ${message.author.tag} in #${message.channel.name}`);
             await message.delete().catch(() => null);
 
+            const cfg = getGuildConfig(message.guild.id);
+            const createTicketChId = resolveChannel('1573281601775870043', message.guild.id);
             const warnMsg = await message.channel.send({
-              content: `⚠️ <@${message.author.id}>, **links are not allowed in public channels!**\nIf you need to share a link, screenshot, or invoice, please open a ticket in <#1573281601775870043>.`
+              content: `⚠️ <@${message.author.id}>, **links are not allowed in public channels!**\nIf you need to share a link, screenshot, or invoice, please open a ticket in <#${createTicketChId}>.`
             }).catch(() => null);
 
             if (warnMsg) {
@@ -789,7 +791,7 @@ client.on('messageCreate', async message => {
             }
 
             // Log to #⊘・ᴛɪᴄᴋᴇᴛ-ʟᴏɢꜱ
-            const logsChannel = message.guild.channels.cache.get('1573780018834710548');
+            const logsChannel = message.guild.channels.cache.get(cfg.ticketLogsChannelId);
             if (logsChannel) {
               const alertEmbed = new EmbedBuilder()
                 .setTitle('🛡️ AutoMod: External Link Removed')
