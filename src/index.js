@@ -460,7 +460,7 @@ async function registerCommands() {
 }
 
 // Function to send modern Components V2 welcome container
-async function sendWelcomeV2(targetChannelId, member) {
+async function sendWelcomeV2(targetChannelId, member, guildId) {
   const logoPath = path.join(__dirname, '..', 'assets', 'logo.jpg');
   const bannerPath = path.join(__dirname, '..', 'assets', 'welcome_banner_animated.gif');
 
@@ -470,7 +470,7 @@ async function sendWelcomeV2(targetChannelId, member) {
   const count = member?.guild?.memberCount || 2;
   const username = member?.user?.tag || member?.user?.username || 'member';
   const memberId = member?.id || member?.user?.id;
-  const gId = member?.guild?.id;
+  const gId = guildId || member?.guild?.id || member?.guildId;
 
   const isOld = gId === OLD_GUILD_ID;
   const generalCh = isOld ? '1574120435828662512' : '1576498820970188830';
@@ -1144,10 +1144,13 @@ client.on('interactionCreate', async interaction => {
   }
 
   else if (commandName === 'testwelcome') {
-    const cfg = getGuildConfig(interaction.guild.id);
-    const targetChannel = interaction.guild.channels.cache.get(cfg.welcomeChannelId) || interaction.channel;
-    await sendWelcomeV2(targetChannel.id, interaction.member);
-    await interaction.reply(buildTestWelcomeV2(targetChannel.id, interaction.guild?.id));
+    await interaction.deferReply({ ephemeral: true });
+    const cfg = getGuildConfig(interaction.guild?.id);
+    const targetChannel = interaction.guild?.channels?.cache.get(cfg.welcomeChannelId) || 
+                          await interaction.guild?.channels?.fetch(cfg.welcomeChannelId).catch(() => null) ||
+                          interaction.channel;
+    await sendWelcomeV2(targetChannel.id, interaction.member, interaction.guild?.id);
+    await interaction.editReply(buildTestWelcomeV2(targetChannel.id, interaction.guild?.id));
   }
 
   else if (commandName === 'add') {
