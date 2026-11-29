@@ -21,7 +21,7 @@ const { getGuildConfig, resolveChannel, resolveRole } = require('./guildConfig')
 
 const token = process.env.DISCORD_TOKEN;
 const clientId = process.env.DISCORD_CLIENT_ID || '1573271779915337811';
-const guildId = '1573272872737181696';
+const guildId = '1468974005238104066'; // Default: New DreamNodes server
 const welcomeChannelId = '1573337290502176848';
 const clientRoleId = '1573412778620747886'; // ⋆｡°✩ ƈʅιҽɳƚ ✩°｡⋆ (Paid Client)
 const memberRoleId = '1573412782202818660'; // ⋆｡°✩ ɱҽɱႦҽɾ ✩°｡⋆ (General Community Member)
