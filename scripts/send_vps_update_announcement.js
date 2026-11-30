@@ -24,8 +24,8 @@ async function updateToSleek() {
           {
             type: 10,
             content:
-              `# ${E.gearsLoading} **VPS Infrastructure Maintenance** ${E.sparkles}\n` +
-              `> ${E.announce} All Cloud VPS nodes are undergoing a quick rolling restart for performance optimization.`
+              `# ${E.gearsLoading} **VPS Performance Restart** ${E.sparkles}\n` +
+              `> ${E.announce} All Cloud VPS nodes are undergoing a quick rolling restart for better performance.`
           },
           // Divider
           {
@@ -37,10 +37,10 @@ async function updateToSleek() {
           {
             type: 10,
             content:
-              `> ${E.arrowBlue} **Reason:** Memory buffer cache clearing & NVMe scheduler tuning for peak speeds.\n` +
-              `> ${E.arrowBlue} **Impact:** Brief **~2–3 minute** rolling reboot per instance. Servers boot back up automatically.\n` +
+              `> ${E.arrowBlue} **Reason:** Cache clearing & optimization for faster speeds and better performance.\n` +
+              `> ${E.arrowBlue} **Impact:** Quick **~2–3 minute** rolling restart. Servers boot back up automatically.\n` +
               `> ${E.arrowBlue} **Data Safety:** **100% Safe** — zero data loss. All files, containers, and configs are intact.\n` +
-              `> ${E.arrowBlue} **Assistance:** If your instance does not resume within 10 mins, open a ticket in <#${TICKETS_CHANNEL_ID}>.`
+              `> ${E.arrowBlue} **Help:** If your instance does not resume within 10 mins, open a ticket in <#${TICKETS_CHANNEL_ID}>.`
           },
           // Divider
           {
