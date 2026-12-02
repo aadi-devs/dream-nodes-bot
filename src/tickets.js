@@ -1207,17 +1207,69 @@ async function handleTicketCloseConfirm(interaction) {
       messageCount: fetchedMessages.size
     }, transcriptAttachment);
 
-    // 4. Try to DM the ticket creator a copy of their transcript
+    // 4. Try to DM the ticket creator a Components V2 summary, transcript, and 1-5 rating
     try {
       const creatorUser = await interaction.client.users.fetch(ticket.userId).catch(() => null);
       if (creatorUser) {
-        const dmAttachment = new AttachmentBuilder(Buffer.from(htmlTranscript, 'utf8'), {
-          name: `transcript-ticket-${ticket.ticketNum}.html`
-        });
-        await creatorUser.send({
-          content: `${E.ticket} **Your Dream Nodes support ticket #${ticket.ticketNum} (${ticket.categoryName}) has been closed.**\nYour complete conversation transcript is attached below for your records:`,
-          files: [dmAttachment]
-        }).catch(() => null);
+        const dmChannel = await creatorUser.createDM().catch(() => null);
+        if (dmChannel) {
+          const dmPayload = {
+            flags: 32768, // IS_COMPONENTS_V2
+            attachments: [{ id: 0, filename: `transcript-ticket-${ticket.ticketNum}.html` }],
+            components: [
+              {
+                type: 17, // Borderless Container
+                accent_color: null,
+                components: [
+                  {
+                    type: 10,
+                    content:
+                      `# ${E.ticket} **Ticket #${ticket.ticketNum} Closed** ${E.sparkles}\n` +
+                      `> ${E.arrowBlue} **Department:** \`${ticket.categoryName}\`\n` +
+                      `> ${E.staff} **Closed By:** <@${interaction.user.id}> (\`${interaction.user.tag}\`)\n` +
+                      `> ${E.timer} **Duration:** \`${durationStr}\``
+                  },
+                  {
+                    type: 14,
+                    divider: true,
+                    spacing: 1
+                  },
+                  {
+                    type: 10,
+                    content:
+                      `### ${E.starRotating} **Rate Your Support Experience**\n` +
+                      `> ${E.arrowBlue} Your HTML conversation transcript is attached above.\n` +
+                      `> ${E.arrowBlue} Please take a moment to rate our support team out of **5** below!`
+                  },
+                  {
+                    type: 1, // Action Row with 1-5 Rating Buttons
+                    components: [1, 2, 3, 4, 5].map(num => ({
+                      type: 2,
+                      style: num >= 4 ? 3 : (num === 3 ? 1 : 2),
+                      label: `${num} ★`,
+                      custom_id: `ticket_rate_${ticket.ticketNum}_${interaction.guild.id}_${num}`
+                    }))
+                  },
+                  {
+                    type: 10,
+                    content: `-# ${E.verifiedBlue} Dream Nodes • 24/7 Dedicated Client Support`
+                  }
+                ]
+              }
+            ]
+          };
+
+          const formData = new FormData();
+          formData.append('files[0]', new File([Buffer.from(htmlTranscript, 'utf8')], `transcript-ticket-${ticket.ticketNum}.html`, { type: 'text/html' }));
+          formData.append('payload_json', JSON.stringify(dmPayload));
+
+          const botAuthToken = process.env.DISCORD_TOKEN || interaction.client.token;
+          await fetch(`https://discord.com/api/v10/channels/${dmChannel.id}/messages`, {
+            method: 'POST',
+            headers: { Authorization: `Bot ${botAuthToken}` },
+            body: formData
+          }).catch(() => null);
+        }
       }
     } catch (dmErr) {
       console.warn('[TICKET DM TRANSCRIPT ERROR]', dmErr.message);
@@ -1809,6 +1861,88 @@ async function handleDdosGuideSelect(interaction) {
   });
 }
 
+/**
+ * Handle 1-5 Star Rating button click in Closed Ticket DM
+ * Updates the DM and reports the rating to #⊘・ᴛɪᴄᴋᴇᴛ-ʟᴏɢꜱ
+ */
+async function handleTicketRating(interaction) {
+  const parts = interaction.customId.split('_'); // ticket_rate_<ticketNum>_<guildId>_<rating>
+  const ticketNum = parts[2];
+  const guildId = parts[3];
+  const rating = parseInt(parts[4], 10);
+
+  if (!ticketNum || !guildId || isNaN(rating)) {
+    return interaction.reply({ content: 'Invalid rating.', flags: 64 });
+  }
+
+  const stars = '★'.repeat(rating) + '☆'.repeat(5 - rating);
+
+  // 1. Update the DM message to confirm & disable buttons
+  await interaction.update({
+    flags: 32768,
+    components: [
+      {
+        type: 17,
+        accent_color: null,
+        components: [
+          {
+            type: 10,
+            content:
+              `# ${E.tick5} **Thank You for Your Feedback!** ${E.sparkles}\n` +
+              `> ${E.starRotating} **Ticket:** \`#${ticketNum}\`\n` +
+              `> ${E.crown} **Your Rating:** \`${rating}/5\` (${stars})\n` +
+              `> ${E.arrowBlue} Your feedback has been recorded and sent to our team.`
+          },
+          {
+            type: 10,
+            content: `-# ${E.verifiedBlue} Dream Nodes • 24/7 Dedicated Client Support`
+          }
+        ]
+      }
+    ]
+  });
+
+  // 2. Report rating to #⊘・ᴛɪᴄᴋᴇᴛ-ʟᴏɢꜱ
+  try {
+    const cfg = getGuildConfig(guildId);
+    const logsChannel = await interaction.client.channels.fetch(cfg.ticketLogsChannelId).catch(() => null);
+    if (logsChannel) {
+      const botAuthToken = process.env.DISCORD_TOKEN || interaction.client.token;
+      await fetch(`https://discord.com/api/v10/channels/${logsChannel.id}/messages`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bot ${botAuthToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          flags: 32768,
+          components: [
+            {
+              type: 17,
+              accent_color: null,
+              components: [
+                {
+                  type: 10,
+                  content:
+                    `### ${E.starRotating} **Ticket #${ticketNum} — Client Rating Received** ${E.sparkles}\n` +
+                    `> ${E.membership} **Client:** <@${interaction.user.id}> (\`${interaction.user.tag}\`)\n` +
+                    `> ${E.crown} **Rating:** **${rating}/5** (${stars})`
+                },
+                {
+                  type: 10,
+                  content: `-# ${E.verifiedBlue} Dream Nodes Tickets • Client Satisfaction Log`
+                }
+              ]
+            }
+          ]
+        })
+      });
+    }
+  } catch (err) {
+    console.error('[TICKET RATING LOG ERROR]', err);
+  }
+}
+
 module.exports = {
   CATEGORIES,
   STAFF_ROLES,
@@ -1833,5 +1967,6 @@ module.exports = {
   handleTicketAddUser,
   handleTicketRemoveUser,
   handleDdosGuideSelect,
+  handleTicketRating,
   logTicketEvent
 };

@@ -88,7 +88,8 @@ const {
   handleTicketPingFounder,
   handleTicketAddUser,
   handleTicketRemoveUser,
-  handleDdosGuideSelect
+  handleDdosGuideSelect,
+  handleTicketRating
 } = require('./tickets');
 
 // Reviews System Module
@@ -850,6 +851,8 @@ client.on('interactionCreate', async interaction => {
       return;
     } else if (interaction.customId.startsWith('ticket_close_')) {
       await handleTicketClosePrompt(interaction);
+    } else if (interaction.customId.startsWith('ticket_rate_')) {
+      await handleTicketRating(interaction);
       return;
     } else if (interaction.customId === 'review_submit_btn') {
       await handleReviewSubmitBtn(interaction);
