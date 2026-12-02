@@ -273,6 +273,35 @@ const CATEGORIES = {
         max_length: 1000
       }
     ]
+  },
+  ticket_ddos_setup: {
+    key: 'ddos',
+    name: 'DDoS Prot Setup',
+    categoryId: '1573773163605659768', // ✦----- QUERY TICKETS -----✦
+    emoji: E.security,
+    emojiObj: B.security,
+    desc: 'Paid Clients Only — Interactive DDoS Protection setup guide',
+    paidClientsOnly: true,
+    staffPingRoleId: TICKET_SUPPORT_ROLE_ID,
+    modalTitle: 'DDoS Protection Setup',
+    modalInputs: [
+      {
+        customId: 'ddos_server_ip',
+        label: 'Your Server / Node IP & Port',
+        placeholder: 'e.g. 2.27.157.201:25581 or node allocation port',
+        style: 1, // Short
+        required: true,
+        max_length: 100
+      },
+      {
+        customId: 'ddos_setup_type',
+        label: 'Your Setup Type',
+        placeholder: 'e.g. Paper, Velocity + Paper, External Velocity, Geyser/VoiceChat',
+        style: 1, // Short
+        required: true,
+        max_length: 100
+      }
+    ]
   }
 };
 
@@ -562,6 +591,32 @@ async function handleTicketDepartmentSelect(interaction) {
     });
   }
 
+  // Restrict Paid-Client-Only departments (e.g. DDoS Prot Setup)
+  if (catConfig.paidClientsOnly) {
+    const cfg = getGuildConfig(interaction.guild.id);
+    const hasClientRole = interaction.member?.roles?.cache?.has(cfg.clientRoleId);
+    if (!hasClientRole) {
+      return interaction.reply({
+        flags: 32768 | 64, // IS_COMPONENTS_V2 + EPHEMERAL
+        components: [
+          {
+            type: 17,
+            accent_color: null,
+            components: [
+              {
+                type: 10,
+                content:
+                  `### ${E.security} **Paid Clients Only** ${E.alert}\n` +
+                  `> ${E.arrowBlue} The **${catConfig.name}** department is exclusively available to active **Paid Clients** (<@&${cfg.clientRoleId}>).\n` +
+                  `> ${E.arrowBlue} If you already purchased a service and don't have the role yet, please open a **General Queries** ticket.`
+              }
+            ]
+          }
+        ]
+      });
+    }
+  }
+
   // Check if user already has an active ticket in this category
   const data = getTicketData();
   const existingTicket = Object.values(data.activeTickets).find(
@@ -836,6 +891,67 @@ async function handleTicketModalSubmit(interaction) {
           ] : [])
         ]
       },
+      ...(catConfig.key === 'ddos' ? [
+        {
+          type: 14,
+          divider: true,
+          spacing: 1
+        },
+        {
+          type: 10,
+          content:
+            `### ${E.security} **Interactive DDoS Protection Setup Guide** ${E.sparkles}\n` +
+            `> ${E.arrowBlue} Select the setup option below that matches your server architecture to receive your exact configuration guide.`
+        },
+        {
+          type: 1,
+          components: [
+            {
+              type: 3, // String Select Menu
+              custom_id: 'ddos_guide_select',
+              placeholder: 'Select your server setup to view the guide...',
+              options: [
+                {
+                  label: '1. Normal Paper / Purpur Server',
+                  value: 'guide_paper',
+                  description: 'Single Paper/Purpur server on our hosting behind Dream Shield',
+                  emoji: B.minecraft
+                },
+                {
+                  label: '2. Velocity + Paper (Both on Dream Nodes)',
+                  value: 'guide_velocity_here',
+                  description: 'Velocity proxy & Paper backends hosted together on our node',
+                  emoji: B.clouds
+                },
+                {
+                  label: '3. Velocity Elsewhere + Paper Here',
+                  value: 'guide_velocity_elsewhere',
+                  description: 'External Velocity proxy connecting to our Paper backend',
+                  emoji: B.world
+                },
+                {
+                  label: '4. Bedrock (Geyser) & Voice Chat',
+                  value: 'guide_bedrock_voice',
+                  description: 'UDP forwarding, Geyser real IP whitelist & Simple Voice Chat',
+                  emoji: B.android
+                },
+                {
+                  label: '5. Troubleshooting & Common Errors',
+                  value: 'guide_troubleshooting',
+                  description: 'Fix End of stream, ECONNREFUSED, timeouts & IP issues',
+                  emoji: B.alert
+                },
+                {
+                  label: '6. How Dream Shield Works & Golden Rule',
+                  value: 'guide_overview',
+                  description: 'Architecture, port range (25500-40000) & PROXY protocol rule',
+                  emoji: B.security
+                }
+              ]
+            }
+          ]
+        }
+      ] : []),
       {
         type: 10,
         content: `-# ${E.verifiedBlue} Dream Nodes • 24/7 Dedicated Client Support Helpdesk • Rapid SLA Response`
@@ -1569,6 +1685,130 @@ async function handleTicketDealDone(interaction) {
   }));
 }
 
+/**
+ * Handle DDoS Protection Setup Guide Select Menu inside DDoS Prot Setup tickets
+ */
+async function handleDdosGuideSelect(interaction) {
+  const choice = interaction.values?.[0];
+  const guides = {
+    guide_paper: {
+      title: `# ${E.minecraft} **Guide 1 · Normal Paper / Purpur Server** ${E.sparkles}`,
+      subtitle: `> ${E.arrowBlue} **Flow:** Player (\`2.27.157.201:port\`) ${E.arrowRight} **Dream Shield** (adds real IP) ${E.arrowRight} **Paper**`,
+      sections: [
+        `### ${E.settings} **1. Panel & Server Setup**\n` +
+        `> ${E.arrowBlue} **Allocation:** Ensure your server is on the game node with a port in \`25500–40000\`.\n` +
+        `> ${E.arrowBlue} **First Boot:** Start the server once so config files generate, then **stop it**.`,
+        `### ${E.security} **2. Enable PROXY Protocol (\`config/paper-global.yml\`)**\n` +
+        `\`\`\`yaml\nproxies:\n  proxy-protocol: true      # Dream Shield sends the player's real IP\n  velocity:\n    enabled: false\n  bungee-cord:\n    online-mode: true\n\`\`\`\n` +
+        `> ${E.arrowBlue} **Older Paper (1.18 & below):** Set \`settings.proxy-protocol: true\` in \`paper.yml\`.\n` +
+        `> ${E.arrowBlue} **server.properties:** Keep \`online-mode=true\` (or \`false\` for cracked).`,
+        `### ${E.tick5} **3. Verify**\n` +
+        `> ${E.arrowBlue} Start the server and join \`2.27.157.201:<port>\`.\n` +
+        `> ${E.arrowBlue} Console should show the player's **real IP** (e.g. \`Steve[/106.219.x.x:port]\`). If it shows \`2.27.157.201\`, \`proxy-protocol\` is not enabled.\n` +
+        `> ${E.alert} **Vanilla / Fabric / Forge:** These cannot read PROXY protocol natively—ask staff in this ticket for an exact-port route with Java Real IP **off**.`
+      ]
+    },
+    guide_velocity_here: {
+      title: `# ${E.clouds} **Guide 2 · Velocity + Paper (Both on Dream Nodes)** ${E.sparkles}`,
+      subtitle: `> ${E.arrowBlue} **Flow:** Player (\`2.27.157.201:port\`) ${E.arrowRight} **Dream Shield** ${E.arrowRight} **Velocity** ${E.arrowRight} **Paper Backends (internal)**`,
+      sections: [
+        `### ${E.settings} **1. Velocity (\`velocity.toml\`)**\n` +
+        `\`\`\`toml\nbind = "0.0.0.0:25590"                 # Velocity's own port\nonline-mode = true\nplayer-info-forwarding-mode = "modern"\nforwarding-secret-file = "forwarding.secret"\n\n[servers]\nlobby = "172.18.0.1:25591"             # Paper backends: Docker gateway + port\nsurvival = "172.18.0.1:25592"\ntry = ["lobby"]\n\n[advanced]\nhaproxy-protocol = true                # Dream Shield sends real player IP\n\`\`\`\n` +
+        `> ${E.arrowBlue} Copy the secret from \`forwarding.secret\` for your Paper backends.`,
+        `### ${E.minecraft} **2. Each Paper Backend (\`config/paper-global.yml\` & \`server.properties\`)**\n` +
+        `\`\`\`yaml\nproxies:\n  proxy-protocol: false     # Velocity connects directly, NOT via Dream Shield\n  velocity:\n    enabled: true\n    online-mode: true\n    secret: 'paste-forwarding.secret-here'\n\`\`\`\n` +
+        `> ${E.arrowBlue} **server.properties:** Set \`online-mode=false\` on all Paper backends.\n` +
+        `> ${E.tick5} **Bonus:** Direct connections to backend ports are automatically refused so players cannot bypass Velocity.`
+      ]
+    },
+    guide_velocity_elsewhere: {
+      title: `# ${E.world} **Guide 3 · Velocity Elsewhere + Paper Here** ${E.sparkles}`,
+      subtitle: `> ${E.arrowBlue} **Flow:** Player ${E.arrowRight} **Your Velocity (Other Host)** ${E.arrowRight} **Dream Shield** ${E.arrowRight} **Our Paper**`,
+      sections: [
+        `### ${E.settings} **1. Your External Velocity (\`velocity.toml\`)**\n` +
+        `\`\`\`toml\nplayer-info-forwarding-mode = "modern"\n\n[servers]\nsurvival = "2.27.157.201:25600"     # Dream Shield IP + your Paper port\ntry = ["survival"]\n\n[advanced]\nhaproxy-protocol = false          # Leave as your Velocity host requires\n\`\`\``,
+        `### ${E.minecraft} **2. Our Paper Server (\`config/paper-global.yml\` & \`server.properties\`)**\n` +
+        `\`\`\`yaml\nproxies:\n  proxy-protocol: true      # Unwraps Dream Shield's PROXY header\n  velocity:\n    enabled: true\n    online-mode: true\n    secret: 'their-forwarding.secret'\n\`\`\`\n` +
+        `> ${E.arrowBlue} **server.properties:** Set \`online-mode=false\`.\n` +
+        `> ${E.alert} **Note:** Dream Shield protects our Paper server, not your external Velocity. Keep your \`forwarding.secret\` exact and private.`
+      ]
+    },
+    guide_bedrock_voice: {
+      title: `# ${E.android} **Guide 4 · Bedrock (Geyser) & Simple Voice Chat** ${E.sparkles}`,
+      subtitle: `> ${E.arrowBlue} **UDP Requirement:** Both Geyser & Voice Chat use **UDP** — ask staff to ensure UDP forwarding is enabled on your port.`,
+      sections: [
+        `### ${E.controller} **1. Geyser (\`plugins/Geyser-*/config.yml\`)**\n` +
+        `> ${E.arrowBlue} Install Geyser on the server players join (Paper for Guide 1, or Velocity for Guide 2).\n` +
+        `\`\`\`yaml\nbedrock:\n  port: 25581              # Same port number as your Java server\n\n# If Bedrock Real IP is enabled on your route:\nadvanced:\n  bedrock:\n    haproxy-protocol-whitelisted-ips:\n      - 2.27.157.201\n\`\`\`\n` +
+        `> ${E.arrowBlue} *Older Geyser:* \`bedrock: enable-proxy-protocol: true\` & \`proxy-protocol-whitelisted-ips: ["2.27.157.201"]\`.`,
+        `### ${E.chat} **2. Simple Voice Chat (\`config/voicechat/voicechat-server.properties\`)**\n` +
+        `\`\`\`properties\nport=25581           # Your server's own allocation port (UDP)\nvoice_host=          # Leave empty so clients use the address they joined with\n\`\`\`\n` +
+        `> ${E.tick5} Voice chat never receives a PROXY header, so it works with or without Bedrock real IP.`
+      ]
+    },
+    guide_troubleshooting: {
+      title: `# ${E.alert} **Guide 5 · Troubleshooting & Common Errors** ${E.sparkles}`,
+      subtitle: `> ${E.arrowBlue} Quick fixes for the most common Dream Shield connection issues.`,
+      sections: [
+        `> ${E.arrowBlue} **\`End of stream\` in Minecraft:** PROXY protocol mismatch. If Java Real IP is ON, Paper must have \`proxy-protocol: true\` (or Velocity \`haproxy-protocol = true\`).\n` +
+        `> ${E.arrowBlue} **Console shows \`2.27.157.201\` for all players:** Turn on \`proxy-protocol: true\` (Paper) or \`haproxy-protocol = true\` (Velocity).\n` +
+        `> ${E.arrowBlue} **\`This server requires you to connect with Velocity\`:** Players are hitting a backend port directly, or Velocity's \`[servers]\` points to the wrong port.\n` +
+        `> ${E.arrowBlue} **\`Unable to verify player details / invalid forwarding\`:** Re-paste Velocity's \`forwarding.secret\` into each Paper backend.\n` +
+        `> ${E.arrowBlue} **Bedrock players can't join:** Check that UDP is enabled on your route and \`2.27.157.201\` is whitelisted in Geyser.\n` +
+        `> ${E.arrowBlue} **Cloudflare DNS:** If using a custom domain, set the DNS record to **Grey Cloud (DNS Only)** — never Proxied (Orange Cloud).`
+      ]
+    },
+    guide_overview: {
+      title: `# ${E.security} **Guide 6 · How Dream Shield Works & Golden Rule** ${E.sparkles}`,
+      subtitle: `> ${E.arrowBlue} **Shield IP:** \`2.27.157.201\` ┃ **Protected Port Range:** \`25500–40000\``,
+      sections: [
+        `### ${E.diamond} **The Golden Rule**\n` +
+        `> ${E.arrowBlue} Whatever **Real Player IP** is set to on DreamGate, your server **must match**:\n` +
+        `> ${E.tick5} **Real IP ON** ${E.arrowRight} Server **must** expect PROXY protocol (\`proxy-protocol: true\` / \`haproxy-protocol = true\`).\n` +
+        `> ${E.cross} **Real IP OFF** ${E.arrowRight} Server **must not** expect PROXY protocol.\n` +
+        `> ${E.alert} A mismatch always shows up as **\`End of stream\`** when joining.`,
+        `### ${E.clouds} **How Traffic Flows**\n` +
+        `> ${E.arrowBlue} Players join \`2.27.157.201:<port>\` (or your play domain).\n` +
+        `> ${E.arrowBlue} **Dream Shield** scrubs malicious traffic and forwards clean packets to the game node on the same port.`
+      ]
+    }
+  };
+
+  const guide = guides[choice];
+  if (!guide) {
+    return interaction.reply({ content: 'Unknown guide option.', flags: 64 });
+  }
+
+  const components = [
+    {
+      type: 10,
+      content: `${guide.title}\n${guide.subtitle}`
+    }
+  ];
+
+  for (const sec of guide.sections) {
+    components.push({ type: 14, divider: true, spacing: 1 });
+    components.push({ type: 10, content: sec });
+  }
+
+  components.push({ type: 14, divider: true, spacing: 1 });
+  components.push({
+    type: 10,
+    content: `-# ${E.verifiedBlue} Dream Nodes • DDoS Protection Setup Guide • Need help? Just reply in this ticket!`
+  });
+
+  return interaction.reply({
+    flags: 32768, // IS_COMPONENTS_V2
+    components: [
+      {
+        type: 17,
+        accent_color: null,
+        components
+      }
+    ]
+  });
+}
+
 module.exports = {
   CATEGORIES,
   STAFF_ROLES,
@@ -1592,5 +1832,6 @@ module.exports = {
   handleTicketPingFounder,
   handleTicketAddUser,
   handleTicketRemoveUser,
+  handleDdosGuideSelect,
   logTicketEvent
 };

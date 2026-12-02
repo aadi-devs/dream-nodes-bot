@@ -87,7 +87,8 @@ const {
   handleTicketCloseCancel,
   handleTicketPingFounder,
   handleTicketAddUser,
-  handleTicketRemoveUser
+  handleTicketRemoveUser,
+  handleDdosGuideSelect
 } = require('./tickets');
 
 // Reviews System Module
@@ -866,6 +867,16 @@ client.on('interactionCreate', async interaction => {
       await handleTicketDepartmentSelect(interaction);
     } catch (err) {
       console.error('[TICKET SELECT ERROR]', err);
+    }
+    return;
+  }
+
+  // Handle DDoS Protection Setup Guide Select Menu inside tickets
+  if (interaction.isStringSelectMenu() && interaction.customId === 'ddos_guide_select') {
+    try {
+      await handleDdosGuideSelect(interaction);
+    } catch (err) {
+      console.error('[DDOS GUIDE SELECT ERROR]', err);
     }
     return;
   }
