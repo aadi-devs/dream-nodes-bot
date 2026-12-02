@@ -7,6 +7,8 @@ const GUILD_ID = '1468974005238104066';
 const TICKETS_CHANNEL_ID = '1576498808685076601'; // #⊘・ᴄʀᴇᴀᴛᴇ-ᴛɪᴄᴋᴇᴛ
 const CLIENT_ROLE_ID = '1576498215195250779'; // Paid Client role
 
+const MSG_ID = '1577668263167393794';
+
 async function sendAnnouncement() {
   const payload = {
     flags: 32768, // IS_COMPONENTS_V2
@@ -14,10 +16,6 @@ async function sendAnnouncement() {
       parse: ['roles']
     },
     components: [
-      {
-        type: 10,
-        content: `<@&${CLIENT_ROLE_ID}>`
-      },
       {
         type: 17, // Borderless Container
         accent_color: null,
@@ -36,7 +34,7 @@ async function sendAnnouncement() {
           {
             type: 10,
             content:
-              `> ${E.arrowBlue} **Who Is This For:** All active **Paid Clients** with an active server or VPS.\n` +
+              `> ${E.arrowBlue} **Who Is This For:** All active **Paid Clients** (<@&${CLIENT_ROLE_ID}>) with an active server or VPS.\n` +
               `> ${E.arrowBlue} **How To Activate:** Open a support ticket in <#${TICKETS_CHANNEL_ID}>.\n` +
               `> ${E.arrowBlue} **What You Get:** Our team will provide your complete, step-by-step **DDoS Protection setup guide** and assist with activation.`
           },
@@ -73,8 +71,8 @@ async function sendAnnouncement() {
     ]
   };
 
-  const res = await fetch(`https://discord.com/api/v10/channels/${CHANNEL_ID}/messages`, {
-    method: 'POST',
+  const res = await fetch(`https://discord.com/api/v10/channels/${CHANNEL_ID}/messages/${MSG_ID}`, {
+    method: 'PATCH',
     headers: {
       Authorization: `Bot ${TOKEN}`,
       'Content-Type': 'application/json'
