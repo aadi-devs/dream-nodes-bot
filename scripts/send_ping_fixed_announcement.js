@@ -1,0 +1,110 @@
+require('dotenv').config();
+const fs = require('fs');
+const { E, B } = require('../src/emojis');
+
+const TOKEN = process.env.DISCORD_TOKEN;
+const CHANNEL_ID = '1576498691504742410'; // #𖹭ᐟ・ᴀɴɴᴏᴜɴᴄᴇᴍᴇɴᴛꜱ in new server
+const GUILD_ID = '1468974005238104066';
+const TICKETS_CHANNEL_ID = '1576498808685076601';
+const IMAGE_PATH = 'C:/Users/suman/.gemini/antigravity/brain/665e6595-2842-48ae-8678-cd5b7e9e7121/.user_uploaded/media_1796653898706_5bef3b5d.jpg';
+
+async function sendFixedAnnouncement() {
+  const imgBuffer = fs.readFileSync(IMAGE_PATH);
+
+  const payload = {
+    flags: 32768, // IS_COMPONENTS_V2
+    allowed_mentions: { parse: ['everyone'] },
+    attachments: [{ id: 0, filename: 'ping_fixed.jpg' }],
+    components: [
+      {
+        type: 17, // Borderless Container
+        accent_color: null,
+        components: [
+          {
+            type: 10,
+            content:
+              `# ${E.tick5} **Network Latency Resolved — Everything Is Fixed!** ${E.sparkles}\n` +
+              `> ${E.announce} Our upstream provider has confirmed full recovery and routing is back to normal.`
+          },
+          {
+            type: 14,
+            divider: true,
+            spacing: 1
+          },
+          {
+            type: 10,
+            content:
+              `> ${E.ping} **Current Ping:** Back to normal (**~10–20ms** with **0% packet loss**).\n` +
+              `> ${E.clouds} **Status:** The upstream network path has been restored and all nodes are running smoothly.\n` +
+              `> ${E.rocket} **Thank You:** We appreciate your patience while the provider resolved the routing issue.\n\n` +
+              `||@everyone||`
+          },
+          {
+            type: 14,
+            divider: true,
+            spacing: 1
+          },
+          {
+            type: 12, // MediaGallery
+            items: [
+              {
+                media: {
+                  url: 'attachment://ping_fixed.jpg'
+                }
+              }
+            ]
+          },
+          {
+            type: 14,
+            divider: true,
+            spacing: 1
+          },
+          {
+            type: 1,
+            components: [
+              {
+                type: 2,
+                style: 5,
+                label: 'Client Panel',
+                url: 'https://panel.dreamnodes.cloud',
+                emoji: B.world
+              },
+              {
+                type: 2,
+                style: 5,
+                label: 'Support Ticket',
+                url: `https://discord.com/channels/${GUILD_ID}/${TICKETS_CHANNEL_ID}`,
+                emoji: B.ticket
+              }
+            ]
+          },
+          {
+            type: 10,
+            content: `-# ${E.verifiedBlue} Dream Nodes • Network Operations`
+          }
+        ]
+      }
+    ]
+  };
+
+  const formData = new FormData();
+  formData.append('files[0]', new File([imgBuffer], 'ping_fixed.jpg', { type: 'image/jpeg' }));
+  formData.append('payload_json', JSON.stringify(payload));
+
+  const res = await fetch(`https://discord.com/api/v10/channels/${CHANNEL_ID}/messages`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bot ${TOKEN}`
+    },
+    body: formData
+  });
+
+  const data = await res.json();
+  if (res.ok) {
+    console.log('SUCCESS! Message ID:', data.id);
+  } else {
+    console.error('FAILED:', res.status, data);
+  }
+}
+
+sendFixedAnnouncement().catch(console.error);
