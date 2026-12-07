@@ -8,13 +8,12 @@ const GUILD_ID = '1468974005238104066';
 const TICKETS_CHANNEL_ID = '1576498808685076601';
 const IMAGE_PATH = 'C:/Users/suman/.gemini/antigravity/brain/665e6595-2842-48ae-8678-cd5b7e9e7121/.user_uploaded/media_1796626584560_526d1e4d.jpg';
 
-async function sendPingUpdate() {
-  const imgBuffer = fs.readFileSync(IMAGE_PATH);
+const MSG_ID = '1579391320403746947';
 
+async function sendPingUpdate() {
   const payload = {
     flags: 32768, // IS_COMPONENTS_V2
     allowed_mentions: { parse: ['everyone'] },
-    attachments: [{ id: 0, filename: 'ping_update.jpg' }],
     components: [
       {
         type: 17, // Borderless Container
@@ -23,7 +22,7 @@ async function sendPingUpdate() {
           {
             type: 10,
             content:
-              `# ${E.ping} **Network Latency Update (~90ms Ping)** ${E.alert}\n` +
+              `# ${E.siren} **Network Latency Update (~90ms Ping)** ${E.sparkles}\n` +
               `> ${E.announce} We sincerely apologize for the higher **~80–90ms ping** instead of our usual **20ms**.`
           },
           {
@@ -34,9 +33,9 @@ async function sendPingUpdate() {
           {
             type: 10,
             content:
-              `> ${E.arrowBlue} **Cause:** This is an **upstream provider routing issue** at the DDoS-protection edge — our servers and nodes are running normally.\n` +
-              `> ${E.arrowBlue} **Status:** The provider's upstream network team is actively working to move traffic back to the normal low-latency path.\n` +
-              `> ${E.arrowBlue} **Need Help?** If you notice any packet drops, please open a ticket in <#${TICKETS_CHANNEL_ID}> with the time in IST.\n\n` +
+              `> ${E.clouds} **Cause:** This is an **upstream provider routing issue** at the DDoS-protection edge — our servers and nodes are running normally.\n` +
+              `> ${E.gearsLoading} **Status:** The provider's upstream network team is actively working to move traffic back to the normal low-latency path.\n` +
+              `> ${E.timer} **Need Help?** If you notice any packet drops, please open a ticket in <#${TICKETS_CHANNEL_ID}> with the time in IST.\n\n` +
               `||@everyone||`
           },
           {
@@ -87,16 +86,13 @@ async function sendPingUpdate() {
     ]
   };
 
-  const formData = new FormData();
-  formData.append('files[0]', new File([imgBuffer], 'ping_update.jpg', { type: 'image/jpeg' }));
-  formData.append('payload_json', JSON.stringify(payload));
-
-  const res = await fetch(`https://discord.com/api/v10/channels/${CHANNEL_ID}/messages`, {
-    method: 'POST',
+  const res = await fetch(`https://discord.com/api/v10/channels/${CHANNEL_ID}/messages/${MSG_ID}`, {
+    method: 'PATCH',
     headers: {
-      Authorization: `Bot ${TOKEN}`
+      Authorization: `Bot ${TOKEN}`,
+      'Content-Type': 'application/json'
     },
-    body: formData
+    body: JSON.stringify(payload)
   });
 
   const data = await res.json();
