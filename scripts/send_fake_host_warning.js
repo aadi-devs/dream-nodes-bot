@@ -30,10 +30,11 @@ async function updateWarning() {
           {
             type: 10,
             content:
-              `### ${E.fireRed} **The Impostor Server**\n` +
+              `### ${E.fireRed} **The Impostor Server & Owner**\n` +
+              `> ${E.staff} **Owner:** **\`!Block@forge\`** (\`qevritho\`)\n` +
               `> ${E.arrowRight} **Fake Invite:** https://discord.gg/bh8Vw2Mcf\n\n` +
               `### ${E.lightning} **Zero Originality, Zero Competence**\n` +
-              `> ${E.arrowBlue} When a "hosting provider" has to steal another brand's identity just to get clicks, it tells you everything about their technical capability.\n` +
+              `> ${E.arrowBlue} When a "hosting provider" run by **\`!Block@forge\`** (\`qevritho\`) has to steal another brand's identity just to get clicks, it tells you everything about their technical capability.\n` +
               `> ${E.arrowBlue} Their infrastructure is held together by duct tape, oversold hardware, and empty promises — and they're actively tarnishing their own name with subpar, unreliable service.`
           },
           {
