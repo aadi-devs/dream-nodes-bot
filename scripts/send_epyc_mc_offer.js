@@ -5,6 +5,7 @@ const TOKEN = process.env.DISCORD_TOKEN;
 const CHANNEL_ID = '1576498719577079928'; // #♘・ᴏꜰꜰᴇʀꜱ in new server
 const GUILD_ID = '1468974005238104066';
 const TICKETS_CHANNEL_ID = '1576498808685076601';
+const MSG_ID = '1582048415502704641';
 
 async function sendOffer() {
   const payload = {
@@ -32,7 +33,7 @@ async function sendOffer() {
               `### ${E.lightning} **8 GB AMD EPYC Plan**\n` +
               `> ${E.arrowBlue} **RAM:** 8 GB DDR4/DDR5 ECC • **CPU:** 4 High-Freq vCPU\n` +
               `> ${E.arrowBlue} **Storage:** 40 GB Gen4 NVMe • **Location:** India ${E.india}\n` +
-              `> ${E.money} **Offer Price:** **₹299/month**`
+              `> ${E.money} **Offer Price:** **₹449/month**`
           },
           {
             type: 14,
@@ -45,7 +46,7 @@ async function sendOffer() {
               `### ${E.lightning} **16 GB AMD EPYC Plan**\n` +
               `> ${E.arrowBlue} **RAM:** 16 GB DDR4/DDR5 ECC • **CPU:** 6 High-Freq vCPU\n` +
               `> ${E.arrowBlue} **Storage:** 80 GB Gen4 NVMe • **Location:** India ${E.india}\n` +
-              `> ${E.money} **Offer Price:** **₹549/month**`
+              `> ${E.money} **Offer Price:** **₹749/month**`
           },
           {
             type: 14,
@@ -58,7 +59,7 @@ async function sendOffer() {
               `### ${E.lightning} **32 GB AMD EPYC Plan**\n` +
               `> ${E.arrowBlue} **RAM:** 32 GB DDR4/DDR5 ECC • **CPU:** 8 High-Freq vCPU\n` +
               `> ${E.arrowBlue} **Storage:** 150 GB Gen4 NVMe • **Location:** India ${E.india}\n` +
-              `> ${E.money} **Offer Price:** **₹999/month**`
+              `> ${E.money} **Offer Price:** **₹1,199/month**`
           },
           {
             type: 14,
@@ -104,8 +105,8 @@ async function sendOffer() {
     ]
   };
 
-  const res = await fetch(`https://discord.com/api/v10/channels/${CHANNEL_ID}/messages`, {
-    method: 'POST',
+  const res = await fetch(`https://discord.com/api/v10/channels/${CHANNEL_ID}/messages/${MSG_ID}`, {
+    method: 'PATCH',
     headers: {
       Authorization: `Bot ${TOKEN}`,
       'Content-Type': 'application/json'
