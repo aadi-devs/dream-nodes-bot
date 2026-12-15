@@ -7,7 +7,7 @@ const CHANNEL_ID = '1576498691504742410'; // #𖹭ᐟ・ᴀɴɴᴏᴜɴᴄᴇᴍ
 const GUILD_ID = '1468974005238104066';
 const TICKETS_CHANNEL_ID = '1576498808685076601';
 const MSG_ID = '1582511352684093551';
-const IMAGE_PATH = 'C:/Users/suman/.gemini/antigravity/brain/665e6595-2842-48ae-8678-cd5b7e9e7121/.user_uploaded/media_1797370481956_93fb82ea.png';
+const IMAGE_PATH = 'c:/Vichost/assets/dreamshield_architecture.png';
 
 async function updateDreamShieldHype() {
   const imgBuffer = fs.readFileSync(IMAGE_PATH);
