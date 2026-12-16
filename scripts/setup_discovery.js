@@ -6,7 +6,7 @@ const TOKEN = process.env.DISCORD_TOKEN;
 const GUILD_ID = '1468974005238104066';
 
 async function setupDiscovery() {
-  const splashPath = path.join(__dirname, '..', 'assets', 'welcome_banner.jpg');
+  const splashPath = path.join(__dirname, '..', 'assets', 'banner_bg.jpg');
   const splashB64 = fs.readFileSync(splashPath).toString('base64');
   const discoverySplash = `data:image/jpeg;base64,${splashB64}`;
 
