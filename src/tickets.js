@@ -1565,7 +1565,9 @@ async function handleTicketDealDone(interaction) {
   }
 
   // Permission check: STRICTLY restricted to Server Founders (or Server Owner)
-  const isFounder = interaction.member.roles?.cache?.has(FOUNDER_ROLE_ID) || 
+  const cfg = getGuildConfig(interaction.guild.id);
+  const isFounder = interaction.member.roles?.cache?.has(cfg.founderRoleId) || 
+                    interaction.member.roles?.cache?.has(FOUNDER_ROLE_ID) || 
                     interaction.guild.ownerId === interaction.user.id;
 
   if (!isFounder) {
